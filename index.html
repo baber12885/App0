@@ -1,0 +1,1490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>LoanGuard — UPI Repayment Panel</title>
+    <!-- QRCode.js for QR generation -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js">
+    </script>
+    <style>
+        /* ============================================================
+                   ROOT VARIABLES — DARK CYBER THEME
+                   ============================================================ */
+        :root {
+            --bg-primary: #0a0e17;
+            --bg-secondary: #111927;
+            --bg-card: rgba(17, 25, 45, 0.75);
+            --bg-glass: rgba(255, 255, 255, 0.04);
+            --border-glass: rgba(255, 255, 255, 0.07);
+            --text-primary: #e8edf5;
+            --text-secondary: #8899b4;
+            --text-muted: #5a6b85;
+            --accent-cyan: #00d4ff;
+            --accent-green: #00f593;
+            --accent-red: #ff4060;
+            --accent-gold: #ffb800;
+            --accent-purple: #8b5cf6;
+            --accent-blue: #3b82f6;
+            --glow-cyan: 0 0 20px rgba(0, 212, 255, 0.3);
+            --glow-green: 0 0 20px rgba(0, 245, 147, 0.3);
+            --glow-red: 0 0 20px rgba(255, 64, 96, 0.3);
+            --radius: 16px;
+            --radius-sm: 10px;
+            --radius-xs: 6px;
+            --shadow-card: 0 8px 32px rgba(0, 0, 0, 0.5);
+            --transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            --font: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+
+        *,
+        *::before,
+        *::after {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: var(--font);
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+            line-height: 1.6;
+        }
+
+        /* Background Canvas */
+        #bg-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 0;
+            pointer-events: none;
+            opacity: 0.35;
+        }
+
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: var(--bg-primary);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: var(--accent-cyan);
+            border-radius: 3px;
+        }
+
+        .app-container {
+            position: relative;
+            z-index: 1;
+            max-width: 1440px;
+            margin: 0 auto;
+            padding: 20px 24px 40px;
+        }
+
+        /* Brand Header */
+        .brand-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 16px;
+            padding: 16px 0 24px;
+            border-bottom: 1px solid var(--border-glass);
+            margin-bottom: 32px;
+        }
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+        .brand-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, var(--accent-cyan), var(--accent-purple));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            font-weight: 800;
+            color: #fff;
+            box-shadow: var(--glow-cyan);
+        }
+        .brand h1 {
+            font-size: 24px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            background: linear-gradient(135deg, #fff 40%, var(--accent-cyan));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .brand h1 small {
+            font-size: 13px;
+            font-weight: 400;
+            -webkit-text-fill-color: var(--text-muted);
+            background: none;
+            color: var(--text-muted);
+            display: block;
+            letter-spacing: 1px;
+        }
+        .header-status {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            font-size: 14px;
+        }
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--accent-green);
+            box-shadow: 0 0 12px rgba(0, 245, 147, 0.5);
+            animation: pulse-dot 2s infinite;
+        }
+        @keyframes pulse-dot {
+            0%,
+            100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+            50% {
+                transform: scale(1.4);
+                opacity: 0.5;
+            }
+        }
+        .header-status span {
+            color: var(--text-secondary);
+        }
+
+        /* Glass Card */
+        .glass-card {
+            background: var(--bg-glass);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--border-glass);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-card);
+            padding: 28px 30px;
+            transition: var(--transition);
+        }
+        .glass-card:hover {
+            border-color: rgba(255, 255, 255, 0.12);
+        }
+        .glass-card .card-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--text-primary);
+        }
+        .glass-card .card-title .badge {
+            font-size: 11px;
+            font-weight: 500;
+            padding: 2px 10px;
+            border-radius: 20px;
+            background: rgba(0, 212, 255, 0.15);
+            color: var(--accent-cyan);
+            border: 1px solid rgba(0, 212, 255, 0.2);
+        }
+
+        /* Form */
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+            gap: 18px;
+        }
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .form-group label {
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            letter-spacing: 0.3px;
+        }
+        .form-group label .req {
+            color: var(--accent-red);
+        }
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px solid var(--border-glass);
+            border-radius: var(--radius-sm);
+            padding: 12px 14px;
+            color: var(--text-primary);
+            font-size: 14px;
+            font-family: var(--font);
+            transition: var(--transition);
+            outline: none;
+            width: 100%;
+        }
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            border-color: var(--accent-cyan);
+            box-shadow: 0 0 0 3px rgba(0, 212, 255, 0.12);
+        }
+        .form-group input::placeholder,
+        .form-group textarea::placeholder {
+            color: var(--text-muted);
+        }
+        .form-group select {
+            appearance: none;
+            cursor: pointer;
+        }
+        .form-group textarea {
+            resize: vertical;
+            min-height: 60px;
+        }
+
+        /* Buttons */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 12px 28px;
+            border-radius: var(--radius-sm);
+            font-size: 15px;
+            font-weight: 600;
+            font-family: var(--font);
+            border: none;
+            cursor: pointer;
+            transition: var(--transition);
+            text-decoration: none;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent-cyan), #0099cc);
+            color: #000;
+            box-shadow: var(--glow-cyan);
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0 30px rgba(0, 212, 255, 0.4);
+        }
+        .btn-danger {
+            background: linear-gradient(135deg, var(--accent-red), #cc0030);
+            color: #fff;
+            box-shadow: var(--glow-red);
+        }
+        .btn-danger:hover {
+            transform: translateY(-2px);
+        }
+        .btn-success {
+            background: linear-gradient(135deg, var(--accent-green), #00cc77);
+            color: #000;
+            box-shadow: var(--glow-green);
+        }
+        .btn-success:hover {
+            transform: translateY(-2px);
+        }
+        .btn-outline {
+            background: transparent;
+            border: 1px solid var(--border-glass);
+            color: var(--text-primary);
+        }
+        .btn-outline:hover {
+            border-color: var(--accent-cyan);
+            color: var(--accent-cyan);
+        }
+        .btn-gold {
+            background: linear-gradient(135deg, var(--accent-gold), #e6a600);
+            color: #000;
+        }
+        .btn-gold:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0 25px rgba(255, 184, 0, 0.4);
+        }
+        .btn-sm {
+            padding: 8px 16px;
+            font-size: 13px;
+        }
+
+        /* Stats */
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 16px;
+            margin-bottom: 32px;
+        }
+        .stat-card {
+            background: var(--bg-glass);
+            backdrop-filter: blur(16px);
+            border: 1px solid var(--border-glass);
+            border-radius: var(--radius);
+            padding: 20px 18px;
+            text-align: center;
+            transition: var(--transition);
+        }
+        .stat-card:hover {
+            border-color: rgba(255, 255, 255, 0.12);
+            transform: translateY(-2px);
+        }
+        .stat-card .stat-value {
+            font-size: 26px;
+            font-weight: 700;
+            background: linear-gradient(135deg, #fff 40%, var(--accent-cyan));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .stat-card .stat-label {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-top: 4px;
+        }
+
+        /* Table */
+        .table-wrap {
+            overflow-x: auto;
+            margin-top: 6px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+        thead th {
+            text-align: left;
+            padding: 12px 14px;
+            font-weight: 600;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            color: var(--text-muted);
+            border-bottom: 1px solid var(--border-glass);
+        }
+        tbody td {
+            padding: 12px 14px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+            vertical-align: middle;
+        }
+        tbody tr:hover {
+            background: rgba(255, 255, 255, 0.02);
+        }
+        .status-badge {
+            display: inline-block;
+            padding: 3px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .status-badge.pending {
+            background: rgba(255, 184, 0, 0.15);
+            color: var(--accent-gold);
+            border: 1px solid rgba(255, 184, 0, 0.2);
+        }
+        .status-badge.paid {
+            background: rgba(0, 245, 147, 0.15);
+            color: var(--accent-green);
+            border: 1px solid rgba(0, 245, 147, 0.2);
+        }
+        .status-badge.overdue {
+            background: rgba(255, 64, 96, 0.15);
+            color: var(--accent-red);
+            border: 1px solid rgba(255, 64, 96, 0.2);
+        }
+        .actions-cell {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(8px);
+            z-index: 999;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .modal-overlay.active {
+            display: flex;
+        }
+        .modal-box {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-glass);
+            border-radius: var(--radius);
+            max-width: 520px;
+            width: 100%;
+            padding: 32px 34px;
+            box-shadow: 0 24px 80px rgba(0, 0, 0, 0.7);
+            animation: modal-in 0.25s ease;
+        }
+        @keyframes modal-in {
+            from {
+                transform: scale(0.92);
+                opacity: 0;
+            }
+            to {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+        .modal-box h2 {
+            font-size: 20px;
+            font-weight: 600;
+            margin-bottom: 6px;
+        }
+        .modal-box p {
+            color: var(--text-secondary);
+            font-size: 14px;
+            margin-bottom: 20px;
+        }
+        .modal-box .modal-actions {
+            display: flex;
+            gap: 12px;
+            justify-content: flex-end;
+            margin-top: 24px;
+        }
+
+        /* Toast */
+        .toast-container {
+            position: fixed;
+            top: 24px;
+            right: 24px;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .toast {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-glass);
+            border-radius: var(--radius-sm);
+            padding: 14px 20px;
+            min-width: 280px;
+            max-width: 400px;
+            box-shadow: var(--shadow-card);
+            animation: toast-in 0.3s ease;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .toast.info {
+            border-left: 4px solid var(--accent-cyan);
+        }
+        .toast.success {
+            border-left: 4px solid var(--accent-green);
+        }
+        .toast.error {
+            border-left: 4px solid var(--accent-red);
+        }
+        @keyframes toast-in {
+            from {
+                transform: translateX(40px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        /* Customer Payment Page */
+        .pay-page {
+            display: none;
+            min-height: 100vh;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .pay-page.active {
+            display: flex;
+        }
+        .admin-page.hidden {
+            display: none;
+        }
+
+        .pay-card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-glass);
+            border-radius: var(--radius);
+            max-width: 520px;
+            width: 100%;
+            padding: 40px 36px;
+            box-shadow: 0 24px 80px rgba(0, 0, 0, 0.6);
+            text-align: center;
+        }
+        .pay-card .pay-amount {
+            font-size: 48px;
+            font-weight: 800;
+            margin: 12px 0 4px;
+            background: linear-gradient(135deg, var(--accent-cyan), var(--accent-green));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .pay-card .pay-detail {
+            color: var(--text-secondary);
+            font-size: 15px;
+            margin: 4px 0;
+        }
+        .pay-card .pay-detail strong {
+            color: var(--text-primary);
+        }
+        .pay-card .pay-divider {
+            height: 1px;
+            background: var(--border-glass);
+            margin: 20px 0;
+        }
+        .pay-card .pay-upi-box {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px dashed var(--accent-cyan);
+            border-radius: var(--radius-sm);
+            padding: 16px;
+            margin: 16px 0;
+            text-align: center;
+        }
+        .pay-card .pay-upi-box .upi-id-display {
+            font-size: 22px;
+            font-weight: 700;
+            color: var(--accent-cyan);
+            letter-spacing: 1px;
+            word-break: break-all;
+        }
+        .pay-card .pay-upi-box .upi-label {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-bottom: 4px;
+        }
+        .pay-card .qr-container {
+            display: flex;
+            justify-content: center;
+            margin: 16px 0;
+        }
+        .pay-card .qr-container canvas,
+        .pay-card .qr-container img {
+            border-radius: 12px;
+            background: #fff;
+            padding: 8px;
+        }
+        .pay-card .pay-methods {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin: 16px 0;
+        }
+        .pay-card .pay-methods span {
+            padding: 8px 16px;
+            border-radius: var(--radius-xs);
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-glass);
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        /* Settings Panel (UPI Config) */
+        .settings-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            align-items: end;
+        }
+        .settings-grid .form-group:last-child {
+            display: flex;
+            align-items: flex-end;
+            padding-bottom: 2px;
+        }
+        .settings-preview {
+            margin-top: 12px;
+            padding: 12px 16px;
+            background: rgba(0, 0, 0, 0.25);
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border-glass);
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+        .settings-preview strong {
+            color: var(--accent-cyan);
+        }
+
+        /* UPI Config Status Indicator */
+        .upi-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13px;
+            padding: 4px 14px;
+            border-radius: 20px;
+        }
+        .upi-status.active {
+            background: rgba(0, 245, 147, 0.12);
+            color: var(--accent-green);
+            border: 1px solid rgba(0, 245, 147, 0.2);
+        }
+        .upi-status.inactive {
+            background: rgba(255, 64, 96, 0.12);
+            color: var(--accent-red);
+            border: 1px solid rgba(255, 64, 96, 0.2);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .app-container {
+                padding: 12px 14px 32px;
+            }
+            .brand-header {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            .glass-card {
+                padding: 18px 16px;
+            }
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+            .settings-grid {
+                grid-template-columns: 1fr;
+            }
+            .stats-row {
+                grid-template-columns: 1fr 1fr;
+            }
+            .modal-box {
+                padding: 24px 20px;
+            }
+            .pay-card {
+                padding: 28px 20px;
+            }
+        }
+        @media (max-width: 480px) {
+            .stats-row {
+                grid-template-columns: 1fr;
+            }
+            .brand h1 {
+                font-size: 20px;
+            }
+        }
+
+        .mt-16 {
+            margin-top: 16px;
+        }
+        .mt-24 {
+            margin-top: 24px;
+        }
+        .mb-16 {
+            margin-bottom: 16px;
+        }
+        .flex-between {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .text-center {
+            text-align: center;
+        }
+        .fw-600 {
+            font-weight: 600;
+        }
+        .text-muted {
+            color: var(--text-muted);
+        }
+        .text-cyan {
+            color: var(--accent-cyan);
+        }
+        .text-green {
+            color: var(--accent-green);
+        }
+        .text-red {
+            color: var(--accent-red);
+        }
+        .gap-8 {
+            gap: 8px;
+        }
+        .gap-12 {
+            gap: 12px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ===== ANIMATED BACKGROUND ===== -->
+    <canvas id="bg-canvas"></canvas>
+
+    <!-- ===== TOAST CONTAINER ===== -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- ============================================================
+    ADMIN PAGE
+    ============================================================ -->
+    <div class="admin-page" id="adminPage">
+
+        <div class="app-container">
+
+            <!-- HEADER -->
+            <header class="brand-header">
+                <div class="brand">
+                    <div class="brand-icon">LG</div>
+                    <div>
+                        <h1>LoanGuard <small>UPI Repayment Panel</small></h1>
+                    </div>
+                </div>
+                <div class="header-status">
+                    <span class="status-dot"></span>
+                    <span>System Online</span>
+                    <button class="btn btn-outline btn-sm" onclick="logout()">Logout</button>
+                </div>
+            </header>
+
+            <!-- STATS -->
+            <div class="stats-row" id="statsRow">
+                <div class="stat-card">
+                    <div class="stat-value" id="statTotal">0</div>
+                    <div class="stat-label">Total Customers</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="statPending">0</div>
+                    <div class="stat-label">Pending</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="statPaid">0</div>
+                    <div class="stat-label">Paid</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="statOverdue">0</div>
+                    <div class="stat-label">Overdue</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="statTotalAmount">₹0</div>
+                    <div class="stat-label">Total Recoverable</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="statUpiStatus" style="font-size:18px;">⚠️ Not Set</div>
+                    <div class="stat-label">UPI ID Status</div>
+                </div>
+            </div>
+
+            <!-- ===== UPI SETTINGS PANEL ===== -->
+            <div class="glass-card mb-16">
+                <div class="card-title">
+                    ⚙️ UPI Repayment Configuration
+                    <span class="badge">Admin Only</span>
+                </div>
+                <div class="settings-grid">
+                    <div class="form-group">
+                        <label>Your UPI ID <span class="req">*</span></label>
+                        <input type="text" id="upiIdInput" placeholder="e.g. merchant@paytm / example@upi" />
+                        <span class="text-muted" style="font-size:12px;margin-top:4px;">Yeh UPI ID customer ko repay page par dikhegi</span>
+                    </div>
+                    <div class="form-group">
+                        <label>UPI Payee Name</label>
+                        <input type="text" id="upiNameInput" placeholder="e.g. CashEase Pvt Ltd" />
+                    </div>
+                    <div class="form-group" style="grid-column:1/-1;">
+                        <button class="btn btn-gold" onclick="saveUpiSettings()">💾 Save UPI Settings</button>
+                    </div>
+                </div>
+                <div class="settings-preview" id="upiPreview">
+                    ⚡ Current: UPI ID — <strong id="previewUpiId">Not set</strong> &nbsp;|&nbsp; Name — <strong id="previewUpiName">—</strong>
+                    &nbsp; <span class="upi-status inactive" id="upiStatusBadge">● Inactive</span>
+                </div>
+            </div>
+
+            <!-- ADD / GENERATE FORM -->
+            <div class="glass-card mb-16">
+                <div class="card-title">
+                    ➕ Generate New Repayment Link
+                    <span class="badge">Customer</span>
+                </div>
+                <form id="addForm" onsubmit="addCustomer(event)">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label>Customer Name <span class="req">*</span></label>
+                            <input type="text" id="custName" placeholder="e.g. Rajesh Sharma" required />
+                        </div>
+                        <div class="form-group">
+                            <label>App / Company Name <span class="req">*</span></label>
+                            <input type="text" id="custApp" placeholder="e.g. CashEase Loan" required />
+                        </div>
+                        <div class="form-group">
+                            <label>Product / Loan Type</label>
+                            <input type="text" id="custProduct" placeholder="e.g. Personal Loan" />
+                        </div>
+                        <div class="form-group">
+                            <label>Phone Number <span class="req">*</span></label>
+                            <input type="text" id="custPhone" placeholder="e.g. +91 9876543210" required />
+                        </div>
+                        <div class="form-group">
+                            <label>Loan Amount (₹) <span class="req">*</span></label>
+                            <input type="number" id="custAmount" placeholder="e.g. 50000" min="1" required />
+                        </div>
+                        <div class="form-group">
+                            <label>Due Date <span class="req">*</span></label>
+                            <input type="date" id="custDueDate" required />
+                        </div>
+                        <div class="form-group">
+                            <label>Status</label>
+                            <select id="custStatus">
+                                <option value="pending">Pending</option>
+                                <option value="overdue">Overdue</option>
+                                <option value="paid">Paid</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Notes / Remarks</label>
+                            <textarea id="custNotes" placeholder="Any additional info..."></textarea>
+                        </div>
+                    </div>
+                    <div class="flex-between mt-24">
+                        <span class="text-muted" style="font-size:13px;">All fields marked * are required</span>
+                        <button type="submit" class="btn btn-primary">Generate Link →</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- CUSTOMERS TABLE -->
+            <div class="glass-card">
+                <div class="flex-between">
+                    <div class="card-title" style="margin-bottom:0;">
+                        📋 All Customers / Loans
+                        <span class="badge" id="countBadge">0</span>
+                    </div>
+                    <button class="btn btn-danger btn-sm" onclick="clearAll()">Clear All</button>
+                </div>
+                <div class="table-wrap mt-16">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Customer</th>
+                                <th>App / Product</th>
+                                <th>Phone</th>
+                                <th>Amount (₹)</th>
+                                <th>Due Date</th>
+                                <th>Status</th>
+                                <th>Repay Link</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="customerTableBody"></tbody>
+                    </table>
+                </div>
+                <div class="text-center mt-16 text-muted" id="emptyMsg" style="font-size:14px;padding:20px 0;">
+                    No customers added yet. Use the form above to generate a repayment link.
+                </div>
+            </div>
+
+            <div class="text-center mt-24 text-muted" style="font-size:13px;padding:20px 0;">
+                LoanGuard v3.0 — UPI Repayment Link Generator &copy; 2026
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================
+    CUSTOMER PAYMENT PAGE
+    ============================================================ -->
+    <div class="pay-page" id="payPage">
+        <div class="pay-card" id="payCard">
+            <div style="font-size:40px;margin-bottom:8px;">🏦</div>
+            <h2 style="font-size:22px;font-weight:600;">Repayment Request</h2>
+            <div class="pay-amount" id="payAmount">₹0</div>
+
+            <div class="pay-upi-box" id="upiPayBox">
+                <div class="upi-label">Pay via UPI</div>
+                <div class="upi-id-display" id="payUpiId">merchant@upi</div>
+                <div class="upi-label" id="payUpiName">Payee: Company Name</div>
+            </div>
+
+            <div class="qr-container" id="qrContainer">
+                <div id="qrcode"></div>
+            </div>
+
+            <p class="pay-detail" id="payName"><strong>Customer:</strong> —</p>
+            <p class="pay-detail" id="payApp"><strong>App:</strong> —</p>
+            <p class="pay-detail" id="payPhone"><strong>Phone:</strong> —</p>
+            <p class="pay-detail" id="payDue"><strong>Due Date:</strong> —</p>
+            <p class="pay-detail" id="payProduct"><strong>Product:</strong> —</p>
+            <p class="pay-detail" id="payNotes"><strong>Notes:</strong> —</p>
+
+            <div class="pay-divider"></div>
+
+            <p class="text-muted" style="font-size:13px;">Pay using any UPI app</p>
+            <div class="pay-methods">
+                <span>📱 Google Pay</span>
+                <span>📱 PhonePe</span>
+                <span>📱 Paytm</span>
+                <span>📱 BHIM</span>
+            </div>
+
+            <button class="btn btn-success" style="width:100%;" onclick="openUpiApp()">
+                📲 Pay ₹<span id="payBtnAmount">0</span> via UPI
+            </button>
+
+            <button class="btn btn-primary btn-sm" style="width:100%;margin-top:8px;" onclick="copyUpiId()">
+                📋 Copy UPI ID
+            </button>
+
+            <button class="btn btn-outline btn-sm" style="width:100%;margin-top:8px;" onclick="markManualPaid()">
+                ✅ Mark as Paid (Manual)
+            </button>
+
+            <p class="text-muted" style="font-size:12px;margin-top:16px;">
+                Secured by LoanGuard &bull; Powered by UPI
+            </p>
+        </div>
+    </div>
+
+    <!-- ============================================================
+    LOGIN MODAL
+    ============================================================ -->
+    <div class="modal-overlay" id="loginModal">
+        <div class="modal-box" style="max-width:400px;">
+            <div style="text-align:center;margin-bottom:16px;">
+                <div style="font-size:48px;">🔐</div>
+                <h2>Admin Login</h2>
+                <p>Enter credentials to access the panel</p>
+            </div>
+            <form onsubmit="handleLogin(event)">
+                <div class="form-group mb-16">
+                    <label>Password</label>
+                    <input type="password" id="loginPass" placeholder="Enter admin password" required />
+                </div>
+                <button type="submit" class="btn btn-primary" style="width:100%;">Unlock Panel →</button>
+                <p class="text-center text-muted mt-16" style="font-size:12px;">Default password: <strong>cyber99</strong></p>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // ================================================================
+        //  STATE
+        // ================================================================
+        const ADMIN_PASS = 'cyber99';
+        let customers = [];
+        let nextId = 1;
+        let upiSettings = { id: '', name: '' };
+
+        // ================================================================
+        //  PERSISTENCE
+        // ================================================================
+        function saveData() {
+            localStorage.setItem('loanguard_customers', JSON.stringify(customers));
+            localStorage.setItem('loanguard_nextId', nextId);
+            localStorage.setItem('loanguard_upi', JSON.stringify(upiSettings));
+        }
+
+        function loadData() {
+            try {
+                const c = localStorage.getItem('loanguard_customers');
+                const n = localStorage.getItem('loanguard_nextId');
+                const u = localStorage.getItem('loanguard_upi');
+                if (c) customers = JSON.parse(c);
+                if (n) nextId = parseInt(n, 10) || 1;
+                if (u) upiSettings = JSON.parse(u);
+            } catch (e) { customers = [];
+                nextId = 1;
+                upiSettings = { id: '', name: '' }; }
+        }
+
+        // ================================================================
+        //  TOAST
+        // ================================================================
+        function showToast(msg, type = 'info') {
+            const c = document.getElementById('toastContainer');
+            const t = document.createElement('div');
+            t.className = 'toast ' + type;
+            const icons = { info: 'ℹ️', success: '✅', error: '❌' };
+            t.innerHTML = (icons[type] || 'ℹ️') + ' ' + msg;
+            c.appendChild(t);
+            setTimeout(() => { t.style.opacity = '0';
+                setTimeout(() => t.remove(), 300); }, 3500);
+        }
+
+        // ================================================================
+        //  LOGIN
+        // ================================================================
+        function isLoggedIn() {
+            return sessionStorage.getItem('loanguard_logged') === 'true';
+        }
+
+        function handleLogin(e) {
+            e.preventDefault();
+            const pass = document.getElementById('loginPass').value.trim();
+            if (pass === ADMIN_PASS) {
+                sessionStorage.setItem('loanguard_logged', 'true');
+                document.getElementById('loginModal').classList.remove('active');
+                showToast('Welcome back, Admin!', 'success');
+                renderAll();
+            } else {
+                showToast('Invalid password. Try again.', 'error');
+                document.getElementById('loginPass').value = '';
+            }
+        }
+
+        function logout() {
+            sessionStorage.removeItem('loanguard_logged');
+            document.getElementById('adminPage').classList.add('hidden');
+            document.getElementById('loginModal').classList.add('active');
+            showToast('Logged out.', 'info');
+        }
+
+        // ================================================================
+        //  UPI SETTINGS
+        // ================================================================
+        function saveUpiSettings() {
+            const id = document.getElementById('upiIdInput').value.trim();
+            const name = document.getElementById('upiNameInput').value.trim();
+            if (!id) {
+                showToast('Please enter a UPI ID.', 'error');
+                return;
+            }
+            if (!id.includes('@')) {
+                showToast('Invalid UPI ID format. Must include @ (e.g. name@bank)', 'error');
+                return;
+            }
+            upiSettings.id = id;
+            upiSettings.name = name || id.split('@')[0];
+            saveData();
+            updateUpiPreview();
+            showToast('UPI settings saved successfully! ✅', 'success');
+        }
+
+        function updateUpiPreview() {
+            const previewId = document.getElementById('previewUpiId');
+            const previewName = document.getElementById('previewUpiName');
+            const statusBadge = document.getElementById('upiStatusBadge');
+            const statUpi = document.getElementById('statUpiStatus');
+
+            if (upiSettings.id) {
+                previewId.textContent = upiSettings.id;
+                previewName.textContent = upiSettings.name || '—';
+                statusBadge.className = 'upi-status active';
+                statusBadge.innerHTML = '● Active';
+                statUpi.innerHTML = '✅ ' + upiSettings.id;
+                statUpi.style.fontSize = '16px';
+            } else {
+                previewId.textContent = 'Not set';
+                previewName.textContent = '—';
+                statusBadge.className = 'upi-status inactive';
+                statusBadge.innerHTML = '● Inactive';
+                statUpi.innerHTML = '⚠️ Not Set';
+                statUpi.style.fontSize = '18px';
+            }
+            // Fill input fields
+            document.getElementById('upiIdInput').value = upiSettings.id || '';
+            document.getElementById('upiNameInput').value = upiSettings.name || '';
+        }
+
+        // ================================================================
+        //  RENDER
+        // ================================================================
+        function renderAll() {
+            updateUpiPreview();
+            renderStats();
+            renderTable();
+            document.getElementById('payPage').classList.remove('active');
+            document.getElementById('adminPage').classList.remove('hidden');
+        }
+
+        function renderStats() {
+            const total = customers.length;
+            const pending = customers.filter(c => c.status === 'pending').length;
+            const paid = customers.filter(c => c.status === 'paid').length;
+            const overdue = customers.filter(c => c.status === 'overdue').length;
+            const totalAmt = customers.reduce((s, c) => s + (c.status !== 'paid' ? Number(c.amount) : 0), 0);
+
+            document.getElementById('statTotal').textContent = total;
+            document.getElementById('statPending').textContent = pending;
+            document.getElementById('statPaid').textContent = paid;
+            document.getElementById('statOverdue').textContent = overdue;
+            document.getElementById('statTotalAmount').textContent = '₹' + totalAmt.toLocaleString();
+            document.getElementById('countBadge').textContent = total;
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById('customerTableBody');
+            const empty = document.getElementById('emptyMsg');
+            tbody.innerHTML = '';
+
+            if (customers.length === 0) {
+                empty.style.display = 'block';
+                return;
+            }
+            empty.style.display = 'none';
+
+            customers.forEach((c, i) => {
+                const statusClass = c.status === 'paid' ? 'paid' : c.status === 'overdue' ? 'overdue' : 'pending';
+                const statusLabel = c.status.charAt(0).toUpperCase() + c.status.slice(1);
+                const link = getPaymentLink(c.id);
+
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+              <td>${i + 1}</td>
+              <td><strong>${escHtml(c.name)}</strong></td>
+              <td>${escHtml(c.app)}${c.product ? ' <span class="text-muted">/ ' + escHtml(c.product) + '</span>' : ''}</td>
+              <td>${escHtml(c.phone)}</td>
+              <td class="fw-600">₹${Number(c.amount).toLocaleString()}</td>
+              <td>${c.dueDate}</td>
+              <td><span class="status-badge ${statusClass}">${statusLabel}</span></td>
+              <td><button class="btn btn-outline btn-sm" onclick="copyLink('${link}')" title="${link}">📋 Copy</button></td>
+              <td class="actions-cell">
+                <button class="btn btn-success btn-sm" onclick="markPaid(${c.id})" ${c.status === 'paid' ? 'disabled style="opacity:0.5;"' : ''}>✓</button>
+                <button class="btn btn-danger btn-sm" onclick="deleteCustomer(${c.id})">✕</button>
+              </td>
+            `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function escHtml(s) {
+            const d = document.createElement('div');
+            d.textContent = s;
+            return d.innerHTML;
+        }
+
+        // ================================================================
+        //  CUSTOMER CRUD
+        // ================================================================
+        function addCustomer(e) {
+            e.preventDefault();
+
+            if (!upiSettings.id) {
+                showToast('Please configure your UPI ID first in the settings above!', 'error');
+                return;
+            }
+
+            const name = document.getElementById('custName').value.trim();
+            const app = document.getElementById('custApp').value.trim();
+            const product = document.getElementById('custProduct').value.trim();
+            const phone = document.getElementById('custPhone').value.trim();
+            const amount = parseFloat(document.getElementById('custAmount').value);
+            const dueDate = document.getElementById('custDueDate').value;
+            const status = document.getElementById('custStatus').value;
+            const notes = document.getElementById('custNotes').value.trim();
+
+            if (!name || !app || !phone || !amount || !dueDate) {
+                showToast('Please fill all required fields.', 'error');
+                return;
+            }
+
+            const customer = {
+                id: nextId++,
+                name,
+                app,
+                product: product || app,
+                phone,
+                amount,
+                dueDate,
+                status,
+                notes: notes || '—',
+                createdAt: new Date().toISOString()
+            };
+
+            customers.push(customer);
+            saveData();
+            renderAll();
+            document.getElementById('addForm').reset();
+            // Reset default date
+            const d = new Date();
+            d.setDate(d.getDate() + 30);
+            document.getElementById('custDueDate').value = d.toISOString().split('T')[0];
+            showToast(`Repayment link generated for ${name}!`, 'success');
+        }
+
+        function deleteCustomer(id) {
+            if (!confirm('Delete this customer record?')) return;
+            customers = customers.filter(c => c.id !== id);
+            saveData();
+            renderAll();
+            showToast('Customer deleted.', 'info');
+        }
+
+        function markPaid(id) {
+            const c = customers.find(c => c.id === id);
+            if (c) {
+                c.status = 'paid';
+                saveData();
+                renderAll();
+                showToast(`${c.name} marked as Paid.`, 'success');
+            }
+        }
+
+        function clearAll() {
+            if (customers.length === 0) return;
+            if (!confirm('Delete ALL customer records? This cannot be undone.')) return;
+            customers = [];
+            saveData();
+            renderAll();
+            showToast('All records cleared.', 'info');
+        }
+
+        // ================================================================
+        //  PAYMENT LINK
+        // ================================================================
+        function getPaymentLink(id) {
+            const base = window.location.href.split('?')[0].split('#')[0];
+            return base + '?pay=' + id;
+        }
+
+        function copyLink(link) {
+            navigator.clipboard.writeText(link).then(() => {
+                showToast('Repayment link copied to clipboard!', 'success');
+            }).catch(() => {
+                const ta = document.createElement('textarea');
+                ta.value = link;
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                ta.remove();
+                showToast('Repayment link copied!', 'success');
+            });
+        }
+
+        // ================================================================
+        //  CUSTOMER PAYMENT PAGE
+        // ================================================================
+        let currentPayCustomer = null;
+
+        function showPaymentPage(customer) {
+            currentPayCustomer = customer;
+            document.getElementById('adminPage').classList.add('hidden');
+            document.getElementById('payPage').classList.add('active');
+
+            const amt = Number(customer.amount);
+            document.getElementById('payAmount').textContent = '₹' + amt.toLocaleString();
+            document.getElementById('payBtnAmount').textContent = amt.toLocaleString();
+            document.getElementById('payName').innerHTML = '<strong>Customer:</strong> ' + escHtml(customer.name);
+            document.getElementById('payApp').innerHTML = '<strong>App:</strong> ' + escHtml(customer.app);
+            document.getElementById('payPhone').innerHTML = '<strong>Phone:</strong> ' + escHtml(customer.phone);
+            document.getElementById('payDue').innerHTML = '<strong>Due Date:</strong> ' + customer.dueDate;
+            document.getElementById('payProduct').innerHTML = '<strong>Product:</strong> ' + escHtml(customer.product || customer
+                .app);
+            document.getElementById('payNotes').innerHTML = '<strong>Notes:</strong> ' + escHtml(customer.notes || '—');
+
+            // UPI details
+            const upiId = upiSettings.id || 'merchant@upi';
+            const upiName = upiSettings.name || 'Company';
+            document.getElementById('payUpiId').textContent = upiId;
+            document.getElementById('payUpiName').textContent = 'Payee: ' + upiName;
+
+            document.getElementById('payCard').dataset.payId = customer.id;
+
+            // Generate QR Code
+            generateQrCode(upiId, upiName, amt, customer.name);
+        }
+
+        function generateQrCode(upiId, upiName, amount, custName) {
+            const container = document.getElementById('qrcode');
+            container.innerHTML = '';
+
+            // Build UPI intent URI
+            const uri =
+                `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(upiName)}&am=${amount.toFixed(2)}&cu=INR&tn=${encodeURIComponent('Repayment - ' + custName)}`;
+
+            try {
+                new QRCode(container, {
+                    text: uri,
+                    width: 180,
+                    height: 180,
+                    colorDark: '#0a0e17',
+                    colorLight: '#ffffff',
+                    correctLevel: QRCode.CorrectLevel.H
+                });
+            } catch (e) {
+                container.innerHTML =
+                    '<p class="text-muted" style="font-size:13px;">QR generation unavailable. Use UPI ID directly.</p>';
+            }
+        }
+
+        function openUpiApp() {
+            if (!currentPayCustomer) return;
+            const amt = Number(currentPayCustomer.amount);
+            const upiId = upiSettings.id || 'merchant@upi';
+            const upiName = upiSettings.name || 'Company';
+            const uri =
+                `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(upiName)}&am=${amt.toFixed(2)}&cu=INR&tn=${encodeURIComponent('Repayment - ' + currentPayCustomer.name)}`;
+
+            // Try to open UPI app
+            window.location.href = uri;
+
+            showToast('UPI app opened. Complete payment in your UPI app.', 'info');
+
+            // Also copy URI to clipboard
+            navigator.clipboard.writeText(uri).catch(() => {});
+        }
+
+        function copyUpiId() {
+            const id = document.getElementById('payUpiId').textContent;
+            navigator.clipboard.writeText(id).then(() => {
+                showToast('UPI ID copied: ' + id, 'success');
+            }).catch(() => {
+                const ta = document.createElement('textarea');
+                ta.value = id;
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                ta.remove();
+                showToast('UPI ID copied!', 'success');
+            });
+        }
+
+        function markManualPaid() {
+            const id = parseInt(document.getElementById('payCard').dataset.payId, 10);
+            const c = customers.find(c => c.id === id);
+            if (c) {
+                if (c.status === 'paid') {
+                    showToast('Already marked as Paid.', 'info');
+                    return;
+                }
+                c.status = 'paid';
+                saveData();
+                showToast(`✅ Payment confirmed! ₹${Number(c.amount).toLocaleString()} received from ${c.name}.`, 'success');
+                setTimeout(() => {
+                    document.getElementById('payPage').classList.remove('active');
+                    document.getElementById('adminPage').classList.remove('hidden');
+                    renderAll();
+                }, 2000);
+            }
+        }
+
+        function processPay() {
+            markManualPaid();
+        }
+
+        // ================================================================
+        //  ROUTE: Check URL for ?pay=ID
+        // ================================================================
+        function checkPaymentRoute() {
+            const params = new URLSearchParams(window.location.search);
+            const payId = params.get('pay');
+            if (payId) {
+                const id = parseInt(payId, 10);
+                const customer = customers.find(c => c.id === id);
+                if (customer) {
+                    sessionStorage.setItem('loanguard_logged', 'true');
+                    document.getElementById('loginModal').classList.remove('active');
+                    showPaymentPage(customer);
+                    return true;
+                } else {
+                    showToast('Invalid or expired repayment link.', 'error');
+                }
+            }
+            return false;
+        }
+
+        // ================================================================
+        //  ANIMATED BACKGROUND
+        // ================================================================
+        function initBg() {
+            const canvas = document.getElementById('bg-canvas');
+            const ctx = canvas.getContext('2d');
+            let w, h,
+                particles = [];
+
+            function resize() {
+                w = canvas.width = window.innerWidth;
+                h = canvas.height = window.innerHeight;
+            }
+            resize();
+            window.addEventListener('resize', resize);
+
+            class Particle {
+                constructor() { this.reset(); }
+                reset() {
+                    this.x = Math.random() * w;
+                    this.y = Math.random() * h;
+                    this.size = Math.random() * 2 + 0.5;
+                    this.speedX = (Math.random() - 0.5) * 0.4;
+                    this.speedY = (Math.random() - 0.5) * 0.4;
+                    this.opacity = Math.random() * 0.5 + 0.1;
+                }
+                update() {
+                    this.x += this.speedX;
+                    this.y += this.speedY;
+                    if (this.x < 0 || this.x > w || this.y < 0 || this.y > h) this.reset();
+                }
+                draw() {
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                    ctx.fillStyle = `rgba(0, 212, 255, ${this.opacity})`;
+                    ctx.fill();
+                }
+            }
+
+            const count = Math.min(100, Math.floor(w * h / 12000));
+            for (let i = 0; i < count; i++) particles.push(new Particle());
+
+            let mouse = { x: null, y: null };
+            window.addEventListener('mousemove', (e) => { mouse.x = e.clientX;
+                mouse.y = e.clientY; });
+
+            function animate() {
+                ctx.clearRect(0, 0, w, h);
+                particles.forEach(p => { p.update();
+                    p.draw(); });
+                if (mouse.x !== null) {
+                    particles.forEach(p => {
+                        const dx = p.x - mouse.x;
+                        const dy = p.y - mouse.y;
+                        const dist = Math.sqrt(dx * dx + dy * dy);
+                        if (dist < 140) {
+                            ctx.beginPath();
+                            ctx.moveTo(p.x, p.y);
+                            ctx.lineTo(mouse.x, mouse.y);
+                            ctx.strokeStyle = `rgba(0, 212, 255, ${0.08 * (1 - dist/140)})`;
+                            ctx.lineWidth = 0.6;
+                            ctx.stroke();
+                        }
+                    });
+                }
+                requestAnimationFrame(animate);
+            }
+            animate();
+        }
+
+        // ================================================================
+        //  INIT
+        // ================================================================
+        (function init() {
+            loadData();
+            initBg();
+
+            if (checkPaymentRoute()) {
+                return;
+            }
+
+            if (isLoggedIn()) {
+                document.getElementById('loginModal').classList.remove('active');
+                document.getElementById('adminPage').classList.remove('hidden');
+                renderAll();
+            } else {
+                document.getElementById('loginModal').classList.add('active');
+                document.getElementById('adminPage').classList.add('hidden');
+            }
+
+            // Set default due date
+            const dueInput = document.getElementById('custDueDate');
+            if (dueInput) {
+                const d = new Date();
+                d.setDate(d.getDate() + 30);
+                dueInput.value = d.toISOString().split('T')[0];
+            }
+
+            // Pre-fill UPI settings if saved
+            updateUpiPreview();
+        })();
+    </script>
+
+</body>
+</html>
